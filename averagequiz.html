@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mean, Median, Mode Quiz</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load html2canvas for screenshot functionality -->
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <!-- Load Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom font and base styles */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f7f9;
+        }
+        .quiz-container {
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 1.5rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 0 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .radio-label {
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .radio-label:hover {
+            background-color: #e5e7eb; /* Light gray on hover */
+        }
+        input[type="radio"]:checked + .radio-label {
+            background-color: #d1fae5; /* Light green for selected */
+            border-color: #10b981;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div id="quiz-root" class="quiz-container bg-white rounded-2xl">
+
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-extrabold text-indigo-700 mb-2">📊 Statistics Challenge</h1>
+            <p class="text-gray-600 text-lg">A 9-question quiz on Mean, Median, and Mode.</p>
+        </header>
+
+        <!-- Student Name Input -->
+        <div id="name-section" class="mb-8 p-4 bg-indigo-50 rounded-xl">
+            <label for="studentName" class="block text-xl font-semibold text-indigo-800 mb-2 flex items-center">
+                <i data-lucide="user" class="w-5 h-5 mr-2"></i> Student Name
+            </label>
+            <input type="text" id="studentName" placeholder="Enter your name to begin..."
+                   class="w-full px-4 py-2 border-2 border-indigo-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-indigo-200 text-lg transition duration-150 ease-in-out">
+        </div>
+
+        <!-- Quiz Questions Container -->
+        <div id="quiz-questions" class="space-y-6">
+            <!-- Questions will be injected here by JavaScript -->
+        </div>
+        
+        <!-- Submit Button -->
+        <button id="submit-quiz-btn" onclick="submitQuiz()"
+                class="w-full mt-8 px-6 py-3 bg-green-600 text-white font-bold text-lg rounded-xl shadow-lg hover:bg-green-700 transition duration-150 ease-in-out transform hover:scale-[1.01] focus:outline-none focus:ring-4 focus:ring-green-300 flex items-center justify-center">
+            <i data-lucide="check-circle" class="w-6 h-6 mr-2"></i> Submit Quiz
+        </button>
+
+        <!-- Results Page (Hidden Initially) -->
+        <div id="quiz-results" class="hidden mt-10 p-6 border-4 border-dashed border-green-300 bg-green-50 rounded-2xl text-center">
+            <h2 class="text-3xl font-extrabold text-green-700 mb-4 flex items-center justify-center">
+                <i data-lucide="award" class="w-8 h-8 mr-3"></i> Quiz Results
+            </h2>
+            <div class="space-y-4 mb-6">
+                <p class="text-xl text-gray-800">
+                    <span class="font-bold">Student:</span> <span id="result-name" class="text-indigo-800 font-extrabold"></span>
+                </p>
+                <p class="text-2xl text-gray-800">
+                    <span class="font-bold">Score:</span> <span id="result-score" class="text-green-600 font-extrabold text-3xl"></span>
+                </p>
+                <p class="text-2xl text-gray-800">
+                    <span class="font-bold">Percentage:</span> <span id="result-percentage" class="text-green-600 font-extrabold text-3xl"></span>
+                </p>
+            </div>
+            
+            <!-- Screenshot Button -->
+            <button id="screenshot-btn" onclick="takeScreenshotAndDownload()"
+                    class="mt-4 px-6 py-3 bg-indigo-600 text-white font-bold text-lg rounded-xl shadow-lg hover:bg-indigo-700 transition duration-150 ease-in-out transform hover:scale-[1.01] focus:outline-none focus:ring-4 focus:ring-indigo-300 flex items-center justify-center mx-auto">
+                <i data-lucide="camera" class="w-6 h-6 mr-2"></i> Take Screenshot & Download
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // Data structure for the quiz questions and answers
+        const questions = [
+            // Mean Questions
+            {
+                q: "What is the mean of the following set of numbers: $10, 5, 8, 12, 5$?",
+                options: ["5", "8", "40", "9"],
+                answer: "8",
+                topic: "Mean"
+            },
+            {
+                q: "A student's scores on five tests were $85, 92, 78, 95,$ and $90$. What is the mean test score?",
+                options: ["85", "88", "90", "440"],
+                answer: "88",
+                topic: "Mean"
+            },
+            {
+                q: "If a baker sold $35$ loaves of bread on Monday, $42$ on Tuesday, and $28$ on Wednesday, what was the mean number of loaves sold per day?",
+                options: ["35", "33", "105", "38"],
+                answer: "35",
+                topic: "Mean"
+            },
+            // Median Questions
+            {
+                q: "Find the median of the data set: $14, 11, 19, 15, 13$.",
+                options: ["14", "19", "11", "15"],
+                answer: "14",
+                topic: "Median"
+            },
+            {
+                q: "What is the median of the data set: $2, 8, 4, 10, 6, 12$?",
+                options: ["6", "7", "8", "5"],
+                answer: "7",
+                topic: "Median"
+            },
+            {
+                q: "In the following list of ages, what is the median age: $5, 12, 18, 5, 20, 15$?",
+                options: ["13.5", "5", "15", "12"],
+                answer: "13.5",
+                topic: "Median"
+            },
+            // Mode Questions
+            {
+                q: "What is the mode of the data set: $25, 30, 25, 40, 30, 25, 50$?",
+                options: ["30", "25", "40", "50"],
+                answer: "25",
+                topic: "Mode"
+            },
+            {
+                q: "Identify the mode in the following list of colors: Red, Blue, Green, Red, Yellow, Blue, Red.",
+                options: ["Blue", "Green", "Yellow", "Red"],
+                answer: "Red",
+                topic: "Mode"
+            },
+            {
+                q: "Which data set is considered bimodal (has two modes)?",
+                options: ["$1, 2, 3, 4, 5$", "$1, 1, 2, 3, 3, 4$", "$1, 1, 1, 2, 3, 4$", "$1, 2, 2, 3, 3, 4, 4, 5$"],
+                answer: "$1, 1, 2, 3, 3, 4$",
+                topic: "Mode"
+            },
+        ];
+
+        // Function to render the quiz questions
+        function renderQuiz() {
+            const quizContainer = document.getElementById('quiz-questions');
+            quizContainer.innerHTML = questions.map((qData, qIndex) => {
+                const qNumber = qIndex + 1;
+                const optionLetters = ['A', 'B', 'C', 'D'];
+                
+                // Determine topic color for visual grouping
+                let topicColor = 'bg-gray-100 text-gray-700';
+                if (qData.topic === 'Mean') topicColor = 'bg-blue-100 text-blue-700';
+                else if (qData.topic === 'Median') topicColor = 'bg-purple-100 text-purple-700';
+                else if (qData.topic === 'Mode') topicColor = 'bg-pink-100 text-pink-700';
+
+                const optionsHtml = qData.options.map((option, oIndex) => `
+                    <div class="flex items-center">
+                        <input type="radio" id="q${qNumber}o${oIndex}" name="question${qNumber}" value="${option}" class="hidden">
+                        <label for="q${qNumber}o${oIndex}" 
+                               class="radio-label block w-full px-4 py-3 border-2 border-gray-300 rounded-lg text-gray-700 text-base shadow-sm">
+                            <span class="font-bold text-gray-500 mr-2">${optionLetters[oIndex]})</span> ${option}
+                        </label>
+                    </div>
+                `).join('');
+
+                return `
+                    <div id="q${qNumber}-container" class="p-5 border border-gray-200 rounded-xl shadow-md space-y-3">
+                        <div class="flex justify-between items-center mb-2">
+                            <p class="font-semibold text-xl text-gray-800">
+                                ${qNumber}. ${qData.q}
+                            </p>
+                            <span class="text-xs font-medium px-3 py-1 rounded-full ${topicColor}">${qData.topic}</span>
+                        </div>
+                        <div class="space-y-2">
+                            ${optionsHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            // Initialize Lucide icons after injection
+            lucide.createIcons();
+        }
+
+        // Function to submit and grade the quiz
+        function submitQuiz() {
+            const studentNameInput = document.getElementById('studentName');
+            const studentName = studentNameInput.value.trim() || "Anonymous Student";
+            let correctCount = 0;
+            const totalQuestions = questions.length;
+            let allAnswered = true;
+
+            // Loop through each question to check the answer
+            questions.forEach((qData, qIndex) => {
+                const qNumber = qIndex + 1;
+                const selectedOption = document.querySelector(`input[name="question${qNumber}"]:checked`);
+                const questionContainer = document.getElementById(`q${qNumber}-container`);
+                
+                // Reset styling
+                questionContainer.classList.remove('border-red-500', 'border-green-500');
+                
+                // Find all labels to reset their background
+                document.querySelectorAll(`input[name="question${qNumber}"] + .radio-label`).forEach(label => {
+                    label.classList.remove('bg-red-200', 'bg-green-200');
+                });
+
+                if (!selectedOption) {
+                    allAnswered = false;
+                    questionContainer.classList.add('border-red-500', 'border-4');
+                    return; // Skip to next question
+                }
+                
+                const selectedValue = selectedOption.value;
+                const isCorrect = selectedValue === qData.answer;
+
+                // Apply correct/incorrect styling to the container
+                questionContainer.classList.remove('border-gray-200');
+                questionContainer.classList.add(isCorrect ? 'border-green-500' : 'border-red-500', 'border-4');
+
+                // Apply correct/incorrect styling to the selected option's label
+                const selectedLabel = selectedOption.nextElementSibling;
+                selectedLabel.classList.add(isCorrect ? 'bg-green-200' : 'bg-red-200');
+
+
+                if (isCorrect) {
+                    correctCount++;
+                }
+            });
+
+            if (!allAnswered) {
+                // Use a simple custom message box instead of alert()
+                const nameSection = document.getElementById('name-section');
+                const messageId = 'alert-message';
+                if (document.getElementById(messageId)) {
+                    document.getElementById(messageId).remove();
+                }
+
+                const alertDiv = document.createElement('div');
+                alertDiv.id = messageId;
+                alertDiv.className = 'mt-4 p-4 bg-yellow-100 border border-yellow-400 text-yellow-700 rounded-lg font-semibold flex items-center shadow-md transition duration-300';
+                alertDiv.innerHTML = `
+                    <i data-lucide="alert-triangle" class="w-5 h-5 mr-3"></i>
+                    Please answer all questions. Unanswered questions are highlighted in red!
+                `;
+                nameSection.after(alertDiv);
+                lucide.createIcons();
+
+                // Scroll to the first unanswered question
+                const firstUnanswered = document.querySelector('.border-red-500');
+                if (firstUnanswered) {
+                    firstUnanswered.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+
+                return;
+            }
+
+            // Hide questions and show results
+            document.getElementById('quiz-questions').classList.add('hidden');
+            document.getElementById('submit-quiz-btn').classList.add('hidden');
+            
+            // Clear any previous alerts
+            const messageElement = document.getElementById('alert-message');
+            if (messageElement) messageElement.remove();
+            
+            // Calculate score and percentage
+            const percentage = ((correctCount / totalQuestions) * 100).toFixed(1);
+
+            // Update results display
+            document.getElementById('result-name').textContent = studentName;
+            document.getElementById('result-score').textContent = `${correctCount} / ${totalQuestions}`;
+            document.getElementById('result-percentage').textContent = `${percentage}%`;
+            
+            document.getElementById('quiz-results').classList.remove('hidden');
+            document.getElementById('quiz-results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+        }
+
+        // Function to take a screenshot and download
+        async function takeScreenshotAndDownload() {
+            const resultsSection = document.getElementById('quiz-results');
+            
+            // Temporarily hide the screenshot button so it's not in the image
+            const screenshotBtn = document.getElementById('screenshot-btn');
+            screenshotBtn.style.display = 'none';
+
+            // Use html2canvas to capture the results section
+            try {
+                const canvas = await html2canvas(resultsSection, {
+                    scale: 2, // Capture at a higher resolution for better quality
+                    useCORS: true, // Needed if you have external images/icons
+                    backgroundColor: '#f7f7f9' // Ensure background is captured correctly
+                });
+
+                // Re-show the button
+                screenshotBtn.style.display = 'flex';
+
+                // Convert canvas to image and trigger download
+                const image = canvas.toDataURL('image/png');
+                const a = document.createElement('a');
+                const name = document.getElementById('result-name').textContent || 'Quiz_Results';
+                a.href = image;
+                a.download = `${name.replace(/\s/g, '_')}_Stats_Quiz_Results.png`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+
+            } catch (error) {
+                console.error('Error generating screenshot:', error);
+                screenshotBtn.style.display = 'flex'; // Re-show on error too
+            }
+        }
+
+        // Initialize the quiz when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            renderQuiz();
+            // Listen for changes in name input to ensure it's not empty on submit
+            document.getElementById('studentName').addEventListener('input', (e) => {
+                if (e.target.value.trim()) {
+                    e.target.classList.remove('border-red-500');
+                }
+            });
+        });
+    </script>
+
+</body>
+</html>
